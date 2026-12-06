@@ -1,0 +1,59 @@
+services:
+  file-storing-service:
+    build:
+      context: .
+      dockerfile: file-storing-service/Dockerfile
+    environment:
+      ARTIFACT_STORAGE_DIR: /data/artifacts
+    volumes:
+      - artifact-data:/data/artifacts
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8081"]
+      interval: 3s
+      timeout: 2s
+      retries: 20
+      start_period: 10s
+
+  file-analysis-service:
+    build:
+      context: .
+      dockerfile: file-analysis-service/Dockerfile
+    environment:
+      REPORT_STORAGE_DIR: /data/reports
+      STORING_SERVICE_URL: http://file-storing-service:8081
+    volumes:
+      - report-data:/data/reports
+    depends_on:
+      file-storing-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8082"]
+      interval: 3s
+      timeout: 2s
+      retries: 20
+      start_period: 10s
+
+  api-gateway:
+    build:
+      context: .
+      dockerfile: api-gateway/Dockerfile
+    environment:
+      STORING_SERVICE_URL: http://file-storing-service:8081
+      ANALYSIS_SERVICE_URL: http://file-analysis-service:8082
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      file-storing-service:
+        condition: service_healthy
+      file-analysis-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080"]
+      interval: 3s
+      timeout: 2s
+      retries: 20
+      start_period: 10s
+
+volumes:
+  artifact-data:
+  report-data:

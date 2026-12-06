@@ -1,0 +1,330 @@
+{
+  "info": {
+    "name": "VyshBuild API",
+    "description": "Public API of VyshBuild through API Gateway",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "assignmentId",
+      "value": ""
+    },
+    {
+      "key": "passedId",
+      "value": ""
+    },
+    {
+      "key": "failedId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "01 - Successful submission",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/submissions",
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "student",
+              "value": "Test Student",
+              "type": "text"
+            },
+            {
+              "key": "assignmentId",
+              "value": "{{assignmentId}}",
+              "type": "text"
+            },
+            {
+              "key": "file",
+              "type": "file",
+              "src": "fixtures/Main.java"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set(",
+              "    \"assignmentId\",",
+              "    \"POSTMAN-\" + pm.variables.replaceIn(\"{{$guid}}\")",
+              ");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "",
+              "const body = pm.response.json();",
+              "",
+              "pm.test(\"Build passed\", function () {",
+              "    pm.expect(body.status).to.eql(\"PASSED\");",
+              "    pm.expect(body.successful).to.eql(true);",
+              "    pm.expect(body.submissionId).to.be.a(\"string\");",
+              "    pm.expect(body.artifactId).to.be.a(\"string\");",
+              "    pm.expect(body.assignmentId).to.eql(pm.collectionVariables.get(\"assignmentId\"));",
+              "    pm.expect(body.details).to.be.an(\"array\").that.is.not.empty;",
+              "});",
+              "",
+              "pm.collectionVariables.set(\"passedId\", body.submissionId);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 - Failed submission",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/submissions",
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "student",
+              "value": "Test Student",
+              "type": "text"
+            },
+            {
+              "key": "assignmentId",
+              "value": "{{assignmentId}}",
+              "type": "text"
+            },
+            {
+              "key": "file",
+              "type": "file",
+              "src": "fixtures/Invalid.java"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "",
+              "const body = pm.response.json();",
+              "",
+              "pm.test(\"Build failed\", function () {",
+              "    pm.expect(body.status).to.eql(\"FAILED\");",
+              "    pm.expect(body.successful).to.eql(false);",
+              "    pm.expect(body.submissionId).not.to.eql(pm.collectionVariables.get(\"passedId\"));",
+              "    pm.expect(body.details).to.be.an(\"array\").that.is.not.empty;",
+              "});",
+              "",
+              "pm.collectionVariables.set(\"failedId\", body.submissionId);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 - Successful build report",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/submissions/{{passedId}}/report"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "const body = pm.response.json();",
+              "",
+              "pm.test(\"Successful report persisted\", function () {",
+              "    pm.expect(body.submissionId).to.eql(pm.collectionVariables.get(\"passedId\"));",
+              "    pm.expect(body.successful).to.eql(true);",
+              "    pm.expect(body.status).to.eql(\"PASSED\");",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 - Failed build report",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/submissions/{{failedId}}/report"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "const body = pm.response.json();",
+              "",
+              "pm.test(\"Failed report persisted\", function () {",
+              "    pm.expect(body.submissionId).to.eql(pm.collectionVariables.get(\"failedId\"));",
+              "    pm.expect(body.successful).to.eql(false);",
+              "    pm.expect(body.status).to.eql(\"FAILED\");",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 - Assignment summary",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/assignments/{{assignmentId}}/reports"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "const body = pm.response.json();",
+              "",
+              "pm.test(\"Correct assignment statistics\", function () {",
+              "    pm.expect(body.total).to.eql(2);",
+              "    pm.expect(body.passed).to.eql(1);",
+              "    pm.expect(body.failed).to.eql(1);",
+              "    pm.expect(body.reports).to.have.lengthOf(2);",
+              "",
+              "    pm.expect(body.reports.map(r => r.submissionId)).to.have.members([",
+              "        pm.collectionVariables.get(\"passedId\"),",
+              "        pm.collectionVariables.get(\"failedId\")",
+              "    ]);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 - Empty assignment summary",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/assignments/{{assignmentId}}-UNKNOWN/reports"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "const body = pm.response.json();",
+              "",
+              "pm.test(\"No reports for unknown assignment\", function () {",
+              "    pm.expect(body.total).to.eql(0);",
+              "    pm.expect(body.passed).to.eql(0);",
+              "    pm.expect(body.failed).to.eql(0);",
+              "    pm.expect(body.reports).to.eql([]);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 - Invalid submission metadata",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/submissions",
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "student",
+              "value": " ",
+              "type": "text"
+            },
+            {
+              "key": "assignmentId",
+              "value": "{{assignmentId}}",
+              "type": "text"
+            },
+            {
+              "key": "file",
+              "type": "file",
+              "src": "fixtures/Main.java"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", function () {",
+              "    pm.response.to.have.status(400);",
+              "});",
+              "",
+              "pm.test(\"Invalid metadata rejected\", function () {",
+              "    pm.expect(pm.response.json().detail).to.include(\"Student\");",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 - Unknown report",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/submissions/{{$guid}}/report"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", function () {",
+              "    pm.response.to.have.status(404);",
+              "});",
+              "",
+              "pm.test(\"Report not found\", function () {",
+              "    pm.expect(pm.response.json().detail).to.include(\"Build report not found\");",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

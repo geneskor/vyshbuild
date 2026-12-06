@@ -1,0 +1,16 @@
+spring:
+  application:
+    name: api-gateway
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 11MB
+
+server:
+  port: 8080
+
+vyshbuild:
+  storing:
+    base-url: ${STORING_SERVICE_URL:http://localhost:8081}
+  analysis:
+    base-url: ${ANALYSIS_SERVICE_URL:http://localhost:8082}

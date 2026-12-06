@@ -1,0 +1,13 @@
+spring:
+  application:
+    name: file-analysis-service
+
+server:
+  port: 8082
+
+vyshbuild:
+  reports:
+    directory: ${REPORT_STORAGE_DIR:./data/reports}
+  storing:
+    base-url: ${STORING_SERVICE_URL:http://localhost:8081}
+
